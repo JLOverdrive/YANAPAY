@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "745770390991",
+    "project_id": "yanapay-268bf",
+    "storage_bucket": "yanapay-268bf.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:745770390991:android:6c2d6d23e20bf9a97eaeba",
+        "android_client_info": {
+          "package_name": "ec.edu.tesa.yanapay"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBfKYtGiXe9UOzKEASha4QgEfdt-2L6mnQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
