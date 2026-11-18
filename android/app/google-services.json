@@ -12,7 +12,20 @@
           "package_name": "ec.edu.tesa.yanapay"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "745770390991-io8eugvfk9p7sdedgt156980kosqi5na.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "ec.edu.tesa.yanapay",
+            "certificate_hash": "6d77a10dbaf0d82985c435ec8c5d2a5daaf24406"
+          }
+        },
+        {
+          "client_id": "745770390991-pjbkqebbtc84olbvkoh69mb9hsjabpra.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyBfKYtGiXe9UOzKEASha4QgEfdt-2L6mnQ"
@@ -20,7 +33,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "745770390991-pjbkqebbtc84olbvkoh69mb9hsjabpra.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }
