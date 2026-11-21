@@ -1,11 +1,18 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
 import 'provisional_home_screen.dart';
 import 'register_screen.dart';
+import 'role_selection_screen.dart';
 
-/// Pantalla de inicio de sesión de YANAPAY (P03 y P03-error).
-/// Valida credenciales con Firebase Auth y redirige al panel según el perfil (RF_02).
+const _loginText = Color(0xFF10251F);
+
+/// Pantalla 02 · Iniciar sesión.
+///
+/// El acceso con correo y contraseña usa el AuthService existente. Google y
+/// la recuperación de contraseña se muestran como funciones pendientes hasta
+/// que se autorice su implementación en Firebase.
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -20,9 +27,9 @@ class _LoginScreenState extends State<LoginScreen> {
   final _authService = AuthService();
 
   bool _isLoading = false;
+  bool _isGoogleLoading = false;
   bool _obscurePassword = true;
   String? _errorMessage;
-  bool _isNetworkError = false;
 
   @override
   void dispose() {
@@ -32,11 +39,8 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _handleLogin() async {
-    // Limpiar errores previos
-    setState(() {
-      _errorMessage = null;
-      _isNetworkError = false;
-    });
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() => _errorMessage = null);
 
     if (!_formKey.currentState!.validate()) {
       return;
@@ -50,22 +54,22 @@ class _LoginScreenState extends State<LoginScreen> {
         password: _passwordController.text,
       );
 
-      if (mounted) {
+      if (mounted && user.hasRole) {
         Navigator.of(context).pushAndRemoveUntil(
           MaterialPageRoute(
             builder: (_) => ProvisionalHomeScreen(user: user),
           ),
           (route) => false,
         );
+      } else if (mounted) {
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(builder: (_) => RoleSelectionScreen(user: user)),
+          (route) => false,
+        );
       }
     } catch (e) {
       if (mounted) {
-        final errorText = e.toString();
-        setState(() {
-          _errorMessage = errorText;
-          _isNetworkError = errorText.toLowerCase().contains('conexión') ||
-              errorText.toLowerCase().contains('red');
-        });
+        setState(() => _errorMessage = e.toString());
       }
     } finally {
       if (mounted) {
@@ -74,266 +78,332 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  Future<void> _handleGoogleSignIn() async {
+    if (_isLoading || _isGoogleLoading) {
+      return;
+    }
+
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() {
+      _errorMessage = null;
+      _isGoogleLoading = true;
+    });
+
+    try {
+      final result = await _authService.signInWithGoogle();
+
+      if (!mounted || result.cancelled) {
+        return;
+      }
+
+      if (result.profile != null && result.profile!.hasRole) {
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(
+            builder: (_) => ProvisionalHomeScreen(user: result.profile!),
+          ),
+          (route) => false,
+        );
+      } else if (result.requiresRoleSelection && result.profile != null) {
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(
+            builder: (_) => RoleSelectionScreen(user: result.profile!),
+          ),
+          (route) => false,
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _errorMessage = e.toString());
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isGoogleLoading = false);
+      }
+    }
+  }
+
+  void _showPendingFeature(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: AppColors.deepGreen,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text(
-          'Iniciar Sesión',
-          style: TextStyle(
-            fontFamily: AppTheme.titleFontFamily,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        centerTitle: true,
-      ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            // Banner superior de error de conexión (P03-error)
-            if (_isNetworkError)
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16.0,
-                  vertical: 12.0,
-                ),
-                color: AppColors.sand.withValues(alpha: 0.6),
-                child: const Row(
-                  children: [
-                    Icon(
-                      Icons.wifi_off_rounded,
-                      color: AppColors.terracotta,
-                      size: 24,
+      backgroundColor: AppColors.cream,
+      body: Stack(
+        children: [
+          const _LoginCornerDecorations(),
+          SafeArea(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                return SingleChildScrollView(
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight: constraints.maxHeight - 32,
                     ),
-                    SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        'Sin conexión. Conéctate a internet para iniciar sesión.',
-                        style: TextStyle(
-                          fontSize: 16.0,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.darkCoffee,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(20.0),
-                child: Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24.0),
                     child: Form(
                       key: _formKey,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          // Insignia del logotipo oficial
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: IconButton(
+                              onPressed: () => Navigator.of(context).maybePop(),
+                              icon: const Icon(Icons.arrow_back_rounded),
+                              color: _loginText,
+                              tooltip: 'Volver',
+                            ),
+                          ),
+                          const SizedBox(height: 2),
                           Center(
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(36.0),
-                              child: Image.asset(
-                                'assets/images/logo.png',
-                                width: 72.0,
-                                height: 72.0,
-                                fit: BoxFit.contain,
-                              ),
+                            child: Image.asset(
+                              'assets/images/yanapay_logo_claro.png',
+                              width: 86,
+                              height: 104,
+                              fit: BoxFit.contain,
                             ),
                           ),
-                          const SizedBox(height: 12.0),
-
-                          // Título YANAPAY en Fraunces
-                          const Center(
-                            child: Text(
-                              'YANAPAY',
-                              style: TextStyle(
-                                fontFamily: AppTheme.titleFontFamily,
-                                fontSize: 24.0,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.deepGreen,
-                                letterSpacing: 1.2,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 6.0),
-
-                          // Subtítulo descriptivo comunitario
-                          const Center(
-                            child: Text(
-                              'Encuentra y comparte alimentos en Sisid, sin desperdiciar',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 16.0,
-                                color: AppColors.softCoffee,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 20.0),
-
-                          // Mensaje de error visible en pantalla (P03-error)
-                          if (_errorMessage != null && !_isNetworkError)
-                            Container(
-                              margin: const EdgeInsets.only(bottom: 16.0),
-                              padding: const EdgeInsets.all(14.0),
-                              decoration: BoxDecoration(
-                                color: AppColors.error.withValues(alpha: 0.12),
-                                borderRadius: AppDimensions.borderRadiusSmall,
-                                border: Border.all(
-                                  color: AppColors.error.withValues(alpha: 0.3),
-                                ),
-                              ),
-                              child: Row(
-                                children: [
-                                  const Icon(
-                                    Icons.error_outline_rounded,
-                                    color: AppColors.error,
-                                    size: 22,
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: Text(
-                                      _errorMessage!,
-                                      style: const TextStyle(
-                                        fontSize: 16.0,
-                                        fontWeight: FontWeight.w600,
-                                        color: AppColors.error,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                          // Campo: Correo electrónico
+                          const SizedBox(height: 4),
                           const Text(
-                            'Correo electrónico',
+                            'YANAPAY',
+                            textAlign: TextAlign.center,
                             style: TextStyle(
-                              fontSize: 16.0,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.darkCoffee,
+                              color: AppColors.deepGreen,
+                              fontFamily: AppTheme.bodyFontFamily,
+                              fontSize: 30,
+                              fontWeight: FontWeight.w800,
+                              fontStyle: FontStyle.normal,
+                              letterSpacing: 1.2,
                             ),
                           ),
-                          const SizedBox(height: 8.0),
+                          const SizedBox(height: 26),
+                          const Text(
+                            'Bienvenido de nuevo',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: _loginText,
+                              fontFamily: AppTheme.bodyFontFamily,
+                              fontSize: 28,
+                              fontWeight: FontWeight.w800,
+                              fontStyle: FontStyle.normal,
+                              height: 1.1,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          const Text(
+                            'Ingresa a tu cuenta y sigue\ncompartiendo con tu comunidad.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: AppColors.softCoffee,
+                              fontFamily: AppTheme.bodyFontFamily,
+                              fontSize: 17,
+                              fontStyle: FontStyle.normal,
+                              height: 1.25,
+                            ),
+                          ),
+                          const SizedBox(height: 28),
                           TextFormField(
                             controller: _emailController,
                             keyboardType: TextInputType.emailAddress,
                             textInputAction: TextInputAction.next,
-                            decoration: const InputDecoration(
-                              hintText: 'ejemplo@correo.com',
+                            autofillHints: const [AutofillHints.email],
+                            decoration: _fieldDecoration(
+                              hintText: 'tu@correo.com',
+                              icon: Icons.mail_outline_rounded,
                             ),
                             validator: (value) {
-                              if (value == null || value.trim().isEmpty) {
-                                return 'Introduce tu correo electrónico';
+                              final email = value?.trim() ?? '';
+                              if (email.isEmpty) {
+                                return 'Ingresa tu correo electrónico';
                               }
-                              if (!value.contains('@') || !value.contains('.')) {
-                                return 'Introduce un correo válido';
+                              if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
+                                  .hasMatch(email)) {
+                                return 'Ingresa un correo válido';
                               }
                               return null;
                             },
                           ),
-                          const SizedBox(height: 18.0),
-
-                          // Campo: Contraseña
-                          const Text(
-                            'Contraseña',
-                            style: TextStyle(
-                              fontSize: 16.0,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.darkCoffee,
-                            ),
-                          ),
-                          const SizedBox(height: 8.0),
+                          const SizedBox(height: 14),
                           TextFormField(
                             controller: _passwordController,
                             obscureText: _obscurePassword,
                             textInputAction: TextInputAction.done,
+                            autofillHints: const [AutofillHints.password],
                             onFieldSubmitted: (_) => _handleLogin(),
-                            decoration: InputDecoration(
-                              hintText: 'Introduce tu contraseña',
+                            decoration: _fieldDecoration(
+                              hintText: '••••••••',
+                              icon: Icons.lock_outline_rounded,
                               suffixIcon: IconButton(
+                                onPressed: () => setState(
+                                  () => _obscurePassword = !_obscurePassword,
+                                ),
                                 icon: Icon(
                                   _obscurePassword
                                       ? Icons.visibility_outlined
                                       : Icons.visibility_off_outlined,
-                                  color: AppColors.softCoffee,
                                 ),
-                                onPressed: () {
-                                  setState(() {
-                                    _obscurePassword = !_obscurePassword;
-                                  });
-                                },
+                                color: AppColors.softCoffee,
+                                tooltip: _obscurePassword
+                                    ? 'Mostrar contraseña'
+                                    : 'Ocultar contraseña',
                               ),
                             ),
                             validator: (value) {
-                              if (value == null || value.trim().isEmpty) {
-                                return 'Introduce tu contraseña';
+                              if (value == null || value.isEmpty) {
+                                return 'Ingresa tu contraseña';
                               }
                               return null;
                             },
                           ),
-                          const SizedBox(height: 24.0),
-
-                          // Botón principal: Iniciar sesión
-                          ElevatedButton(
-                            onPressed: _isLoading ? null : _handleLogin,
-                            child: _isLoading
-                                ? const SizedBox(
-                                    height: 24.0,
-                                    width: 24.0,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2.5,
-                                      color: AppColors.lightCream,
-                                    ),
-                                  )
-                                : const Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Text(
-                                        'Iniciar sesión',
-                                        style: TextStyle(
-                                          fontSize: 16.0,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                      SizedBox(width: 8),
-                                      Icon(Icons.arrow_forward, size: 20),
-                                    ],
-                                  ),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: TextButton(
+                              onPressed: () => _showPendingFeature(
+                                'La recuperación de contraseña aún no está implementada.',
+                              ),
+                              style: TextButton.styleFrom(
+                                foregroundColor: AppColors.deepGreen,
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 12,
+                                ),
+                                textStyle: const TextStyle(
+                                  fontFamily: AppTheme.bodyFontFamily,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                  fontStyle: FontStyle.normal,
+                                ),
+                              ),
+                              child: const Text('¿Olvidaste tu contraseña?'),
+                            ),
                           ),
-                          const SizedBox(height: 20.0),
-
-                          // Enlace a Registro (P02)
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
+                          if (_errorMessage != null) ...[
+                            _ErrorMessage(message: _errorMessage!),
+                            const SizedBox(height: 14),
+                          ],
+                          const SizedBox(height: 4),
+                          SizedBox(
+                            height: 56,
+                            child: ElevatedButton(
+                              onPressed: _isLoading ? null : _handleLogin,
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppColors.deepGreen,
+                                foregroundColor: AppColors.lightCream,
+                                disabledBackgroundColor:
+                                    AppColors.deepGreen.withValues(alpha: 0.55),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(30),
+                                ),
+                                textStyle: const TextStyle(
+                                  fontFamily: AppTheme.bodyFontFamily,
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w800,
+                                  fontStyle: FontStyle.normal,
+                                ),
+                              ),
+                              child: _isLoading
+                                  ? const SizedBox(
+                                      width: 24,
+                                      height: 24,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2.5,
+                                        color: _loginText,
+                                      ),
+                                    )
+                                  : const Text('Iniciar sesión'),
+                            ),
+                          ),
+                          const SizedBox(height: 22),
+                          const _ContinueDivider(),
+                          const SizedBox(height: 14),
+                          SizedBox(
+                            height: 54,
+                            child: OutlinedButton.icon(
+                              onPressed: _isLoading || _isGoogleLoading
+                                  ? null
+                                  : _handleGoogleSignIn,
+                              icon: _isGoogleLoading
+                                  ? const SizedBox(
+                                      width: 22,
+                                      height: 22,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2.2,
+                                        color: _loginText,
+                                      ),
+                                    )
+                                  : SvgPicture.asset(
+                                      'assets/images/google_g.svg',
+                                      width: 22,
+                                      height: 22,
+                                    ),
+                              label: Text(
+                                _isGoogleLoading
+                                    ? 'Conectando con Google...'
+                                    : 'Continuar con Google',
+                              ),
+                              style: OutlinedButton.styleFrom(
+                                backgroundColor: AppColors.lightCream,
+                                foregroundColor: _loginText,
+                                side: BorderSide(
+                                  color: AppColors.sand.withValues(alpha: 0.8),
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(28),
+                                ),
+                                textStyle: const TextStyle(
+                                  fontFamily: AppTheme.bodyFontFamily,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                  fontStyle: FontStyle.normal,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 26),
+                          Wrap(
+                            alignment: WrapAlignment.center,
+                            crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
                               const Text(
                                 '¿No tienes cuenta? ',
                                 style: TextStyle(
-                                  fontSize: 16.0,
                                   color: AppColors.softCoffee,
+                                  fontSize: 16,
+                                  fontStyle: FontStyle.normal,
                                 ),
                               ),
-                              GestureDetector(
-                                onTap: () {
+                              TextButton(
+                                onPressed: () {
                                   Navigator.of(context).push(
                                     MaterialPageRoute(
                                       builder: (_) => const RegisterScreen(),
                                     ),
                                   );
                                 },
-                                child: const Text(
-                                  'Registrarme',
-                                  style: TextStyle(
-                                    fontSize: 16.0,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColors.deepGreen,
-                                    decoration: TextDecoration.underline,
+                                style: TextButton.styleFrom(
+                                  foregroundColor: AppColors.deepGreen,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 2,
+                                  ),
+                                  textStyle: const TextStyle(
+                                    fontFamily: AppTheme.bodyFontFamily,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w800,
+                                    fontStyle: FontStyle.normal,
                                   ),
                                 ),
+                                child: const Text('Regístrate'),
                               ),
                             ],
                           ),
@@ -341,12 +411,169 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ),
                   ),
-                ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  InputDecoration _fieldDecoration({
+    required String hintText,
+    required IconData icon,
+    Widget? suffixIcon,
+  }) {
+    return InputDecoration(
+      hintText: hintText,
+      prefixIcon: Icon(icon, color: _loginText, size: 24),
+      suffixIcon: suffixIcon,
+      filled: true,
+      fillColor: AppColors.lightCream,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(30),
+        borderSide: BorderSide.none,
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(30),
+        borderSide: BorderSide(color: AppColors.sand.withValues(alpha: 0.5)),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(30),
+        borderSide: const BorderSide(color: AppColors.deepGreen, width: 2),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(30),
+        borderSide: const BorderSide(color: AppColors.error),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(30),
+        borderSide: const BorderSide(color: AppColors.error, width: 2),
+      ),
+      hintStyle: const TextStyle(
+        color: AppColors.softCoffee,
+        fontFamily: AppTheme.bodyFontFamily,
+        fontSize: 16,
+        fontStyle: FontStyle.normal,
+      ),
+    );
+  }
+}
+
+class _ErrorMessage extends StatelessWidget {
+  final String message;
+
+  const _ErrorMessage({required this.message});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: AppColors.error.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.error.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.error_outline_rounded, color: AppColors.error),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              message,
+              style: const TextStyle(
+                color: AppColors.error,
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                fontStyle: FontStyle.normal,
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
+    );
+  }
+}
+
+class _ContinueDivider extends StatelessWidget {
+  const _ContinueDivider();
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        const Expanded(child: Divider(color: AppColors.sand)),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: Text(
+            'O continúa con',
+            style: TextStyle(
+              color: AppColors.softCoffee,
+              fontFamily: AppTheme.bodyFontFamily,
+              fontSize: 15,
+              fontStyle: FontStyle.normal,
+            ),
+          ),
+        ),
+        const Expanded(child: Divider(color: AppColors.sand)),
+      ],
+    );
+  }
+}
+
+class _LoginCornerDecorations extends StatelessWidget {
+  const _LoginCornerDecorations();
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: Stack(
+        children: [
+          Positioned(
+            top: -52,
+            right: -42,
+            child: _cornerLeaf(
+              const Color(0xFFB9F34A).withValues(alpha: 0.40),
+              const BorderRadius.only(bottomLeft: Radius.circular(130)),
+            ),
+          ),
+          Positioned(
+            top: -24,
+            right: -58,
+            child: _cornerLeaf(
+              const Color(0xFF83C91D).withValues(alpha: 0.25),
+              const BorderRadius.only(bottomLeft: Radius.circular(120)),
+            ),
+          ),
+          Positioned(
+            bottom: -56,
+            left: -42,
+            child: _cornerLeaf(
+              const Color(0xFFB9F34A).withValues(alpha: 0.40),
+              const BorderRadius.only(topRight: Radius.circular(130)),
+            ),
+          ),
+          Positioned(
+            bottom: -26,
+            left: -58,
+            child: _cornerLeaf(
+              const Color(0xFF83C91D).withValues(alpha: 0.25),
+              const BorderRadius.only(topRight: Radius.circular(120)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _cornerLeaf(Color color, BorderRadius borderRadius) {
+    return Container(
+      width: 150,
+      height: 132,
+      decoration: BoxDecoration(color: color, borderRadius: borderRadius),
     );
   }
 }

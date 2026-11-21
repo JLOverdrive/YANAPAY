@@ -50,9 +50,9 @@ class AppDimensions {
 class AppTheme {
   AppTheme._();
 
-  // Nombres de las familias tipográficas declaradas en pubspec.yaml
-  static const String titleFontFamily = 'Fraunces';
   static const String bodyFontFamily = 'Nunito Sans';
+  // Todos los encabezados reutilizan la misma familia sans serif.
+  static const String titleFontFamily = bodyFontFamily;
 
   /// Tema claro de la aplicación.
   static ThemeData get lightTheme {
@@ -78,7 +78,7 @@ class AppTheme {
 
       // Tipografía general con mínimo de 16 px en lectura
       textTheme: const TextTheme(
-        // Títulos en Fraunces (sección 3)
+        // Títulos en Nunito Sans para mantener una sola identidad tipográfica.
         displayLarge: TextStyle(
           fontFamily: titleFontFamily,
           fontSize: 32.0,

@@ -1,8 +1,15 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'debug/cloudinary_upload_diagnostic_screen.dart';
 import 'firebase_options.dart';
 import 'screens/splash_screen.dart';
 import 'theme/app_theme.dart';
+
+const bool _openCloudinaryDiagnostic = bool.fromEnvironment(
+  'YANAPAY_OPEN_CLOUDINARY_DIAGNOSTIC',
+  defaultValue: false,
+);
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -26,7 +33,9 @@ class YanapayApp extends StatelessWidget {
       title: 'YANAPAY',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
-      home: const SplashScreen(),
+      home: kDebugMode && _openCloudinaryDiagnostic
+          ? const CloudinaryUploadDiagnosticScreen()
+          : const SplashScreen(),
     );
   }
 }

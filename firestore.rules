@@ -1,0 +1,282 @@
+rules_version = '2';
+
+// Propuesta local para revisión. No ha sido desplegada.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function currentUser() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function currentUserIsActiveMerchant() {
+      return signedIn()
+          && currentUser().status == 'active'
+          && currentUser().role == 'comerciante';
+    }
+
+    function userAfterIsActiveMerchant(userId) {
+      let user = getAfter(
+        /databases/$(database)/documents/users/$(userId)
+      ).data;
+      return user.status == 'active' && user.role == 'comerciante';
+    }
+
+    function currentUserIsActiveDonor() {
+      return signedIn()
+          && currentUser().status == 'active'
+          && (currentUser().role == 'donante'
+              || currentUser().role == 'ciudadano_solidario');
+    }
+
+    function activeMerchant(merchantUid) {
+      let merchant = get(
+        /databases/$(database)/documents/users/$(merchantUid)
+      ).data;
+      let profile = get(
+        /databases/$(database)/documents/merchant_profiles/$(merchantUid)
+      ).data;
+      return merchant.status == 'active'
+          && merchant.role == 'comerciante'
+          && profile.merchantUid == merchantUid
+          && profile.isEnabled == true;
+    }
+
+    function validPublicationBase() {
+      return request.resource.data.kind in [
+            'prepaid_supplies', 'discount', 'direct_donation'
+          ]
+          && request.resource.data.authorUid is string
+          && request.resource.data.merchantUid is string
+          && request.resource.data.title is string
+          && request.resource.data.products is string
+          && request.resource.data.quantityInitial is int
+          && request.resource.data.quantityInitial > 0
+          && request.resource.data.quantityAvailable == request.resource.data.quantityInitial
+          && request.resource.data.description is string
+          && request.resource.data.locationLabel is string
+          && request.resource.data.latitude is number
+          && request.resource.data.longitude is number
+          && request.resource.data.history == []
+          && request.resource.data.createdAt is timestamp
+          && request.resource.data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      // Los perfiles de usuarios contienen correo y otros datos privados.
+      // No se permite enumerarlos como directorio público de comercios.
+      allow read: if signedIn() && request.auth.uid == userId;
+
+      // Registro inicial: no permite que el cliente se autoasigne un rol.
+      allow create: if signedIn()
+          && request.auth.uid == userId
+          && request.resource.data.status == 'pending_role'
+          && !request.resource.data.keys().hasAny(['role'])
+          && request.resource.data.name is string
+          && request.resource.data.email is string;
+
+      // La única transición de rol permitida es pending_role -> active, una
+      // sola vez. Los perfiles activos no pueden cambiarse desde el cliente.
+      allow update: if signedIn()
+          && request.auth.uid == userId
+          && resource.data.status == 'pending_role'
+          && !resource.data.keys().hasAny(['role'])
+          && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['role', 'status'])
+          && request.resource.data.status == 'active'
+          && request.resource.data.role in [
+            'comerciante',
+            'donante',
+            'ciudadano_solidario',
+            'beneficiario',
+            'persona_interesada'
+          ];
+
+      allow delete: if false;
+    }
+
+    match /merchant_profiles/{merchantUid} {
+      // Solo se almacenan y exponen estos datos públicos del establecimiento.
+      allow read: if signedIn()
+          && (resource.data.isEnabled == true
+              || request.auth.uid == merchantUid);
+
+      allow create: if signedIn()
+          && request.auth.uid == merchantUid
+          && (currentUserIsActiveMerchant()
+              || userAfterIsActiveMerchant(request.auth.uid))
+          && request.resource.data.merchantUid == request.auth.uid
+          && request.resource.data.establishmentName is string
+          && request.resource.data.establishmentName.size() > 0
+          && request.resource.data.community is string
+          && request.resource.data.community.size() > 0
+          && request.resource.data.address is string
+          && request.resource.data.hasLocation is bool
+          && (request.resource.data.hasLocation == false
+              || (request.resource.data.latitude is number
+                  && request.resource.data.longitude is number))
+          && request.resource.data.isEnabled is bool
+          && request.resource.data.createdAt is timestamp
+          && request.resource.data.updatedAt is timestamp;
+
+      allow update: if signedIn()
+          && request.auth.uid == merchantUid
+          && currentUserIsActiveMerchant()
+          && resource.data.merchantUid == merchantUid
+          && request.resource.data.merchantUid == resource.data.merchantUid
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly([
+                'merchantUid',
+                'establishmentName',
+                'community',
+                'address',
+                'hasLocation',
+                'latitude',
+                'longitude',
+                'isEnabled',
+                'updatedAt'
+              ])
+          && request.resource.data.establishmentName is string
+          && request.resource.data.establishmentName.size() > 0
+          && request.resource.data.community is string
+          && request.resource.data.community.size() > 0
+          && request.resource.data.address is string
+          && request.resource.data.hasLocation is bool
+          && (request.resource.data.hasLocation == false
+              || (request.resource.data.latitude is number
+                  && request.resource.data.longitude is number))
+          && request.resource.data.isEnabled is bool
+          && request.resource.data.updatedAt is timestamp;
+
+      allow delete: if false;
+    }
+
+    match /notifications/{notificationId} {
+      allow read: if signedIn()
+          && resource.data.recipientUid == request.auth.uid;
+
+      allow update: if signedIn()
+          && resource.data.recipientUid == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['read'])
+          && request.resource.data.read is bool;
+
+      // Las notificaciones persistentes deben generarse desde una operación
+      // confiable del servidor; el cliente no puede fabricarlas.
+      allow create, delete: if false;
+    }
+
+    match /publications/{publicationId} {
+      // Publicaciones disponibles son visibles para usuarios autenticados;
+      // pendientes y rechazadas solo son visibles para sus participantes.
+      allow read: if signedIn()
+          && (resource.data.status == 'available'
+              || resource.data.authorUid == request.auth.uid
+              || resource.data.merchantUid == request.auth.uid);
+
+      allow create: if signedIn()
+          && validPublicationBase()
+          && request.resource.data.authorUid == request.auth.uid
+          && (
+            (currentUserIsActiveDonor()
+              && request.resource.data.source == 'donor_registered'
+              && request.resource.data.kind == 'prepaid_supplies'
+              && request.resource.data.status == 'pending')
+              && activeMerchant(request.resource.data.merchantUid)
+            ||
+            (currentUserIsActiveMerchant()
+              && request.resource.data.source == 'merchant_declared'
+              && request.resource.data.merchantUid == request.auth.uid
+              && request.resource.data.status == 'available'
+              && request.resource.data.kind in [
+                'prepaid_supplies', 'discount'
+              ]
+              && (request.resource.data.kind == 'prepaid_supplies'
+                  || (request.resource.data.originalPrice is number
+                      && request.resource.data.originalPrice > 0
+                      && request.resource.data.discountPrice is number
+                      && request.resource.data.discountPrice > 0
+                      && request.resource.data.discountPrice
+                          < request.resource.data.originalPrice
+                      && request.resource.data.discountPercent is number
+                      && request.resource.data.discountPercent > 0))
+              && activeMerchant(request.resource.data.merchantUid))
+            ||
+            (currentUserIsActiveDonor()
+              && request.resource.data.kind == 'direct_donation'
+              && request.resource.data.source == 'donor_registered'
+              && request.resource.data.merchantUid == ''
+              && request.resource.data.merchantName == ''
+              && request.resource.data.status == 'available')
+          );
+
+      // No se permite borrar publicaciones desde el cliente.
+      allow delete: if false;
+
+      // El cliente solo puede cambiar estados autorizados. Los identificadores,
+      // autor, comercio, contenido, imagen, creación e historial son inmutables.
+      allow update: if signedIn()
+          && ((currentUserIsActiveMerchant()
+                && resource.data.merchantUid == request.auth.uid)
+              || (currentUserIsActiveDonor()
+                && resource.data.kind == 'direct_donation'
+                && resource.data.authorUid == request.auth.uid
+                && resource.data.merchantUid == ''))
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'status',
+            'updatedAt',
+            'confirmedAt',
+            'confirmedByUid',
+            'rejectedAt',
+            'rejectedByUid',
+            'exhaustedAt',
+            'rejectionReason',
+            'quantityAvailable'
+          ])
+          && request.resource.data.authorUid == resource.data.authorUid
+          && request.resource.data.merchantUid == resource.data.merchantUid
+          && request.resource.data.kind == resource.data.kind
+          && request.resource.data.source == resource.data.source
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.history == resource.data.history
+          && (
+            (resource.data.status == 'pending'
+              && request.resource.data.status == 'available'
+              && request.resource.data.confirmedByUid == request.auth.uid
+              && request.resource.data.confirmedAt is timestamp)
+            ||
+            (resource.data.status == 'pending'
+              && request.resource.data.status == 'rejected'
+              && request.resource.data.rejectionReason is string
+              && request.resource.data.rejectionReason.size() > 0
+              && request.resource.data.rejectedByUid == request.auth.uid
+              && request.resource.data.rejectedAt is timestamp)
+            ||
+            (resource.data.status == 'available'
+              && request.resource.data.status == 'exhausted'
+              && request.resource.data.quantityAvailable == 0
+              && request.resource.data.exhaustedAt is timestamp
+              && (request.auth.uid == resource.data.merchantUid
+                  || request.auth.uid == resource.data.authorUid))
+          );
+
+      match /problem_reports/{reporterUid} {
+        allow create: if signedIn()
+            && reporterUid == request.auth.uid
+            && get(/databases/$(database)/documents/publications/$(publicationId))
+                .data.authorUid == request.auth.uid
+            && request.resource.data.reporterUid == request.auth.uid
+            && request.resource.data.message is string
+            && request.resource.data.message.size() > 0
+            && request.resource.data.status == 'open'
+            && request.resource.data.createdAt is timestamp;
+
+        allow read: if signedIn() && reporterUid == request.auth.uid;
+        allow update, delete: if false;
+      }
+    }
+  }
+}
