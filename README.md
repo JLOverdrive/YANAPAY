@@ -70,4 +70,8 @@ El APK universal se genera en `build/app/outputs/flutter-apk/app-release.apk`. L
 
 ## Descarga del APK
 
-Se añadirá aquí el enlace de GitHub Releases cuando el repositorio y la versión final se publiquen.
+- **Versión oficial:** v1.0.0 (Build 1.0.0+1)
+- **Descarga directa del APK:** [YANAPAY_v1.0.0.apk](https://github.com/JLOverdrive/YANAPAY/releases/download/v1.0.0/YANAPAY_v1.0.0.apk)
+- **Publicación en GitHub Releases:** [YANAPAY v1.0.0](https://github.com/JLOverdrive/YANAPAY/releases/tag/v1.0.0)
+- **Identificador de integridad (SHA-256):** `3CE0F16841ADE344BC8BBD60CFCF456238BCE6B36390B9AEA711F98F8B4872C6`
+- **Etiqueta Git asociada:** [`v1.0.0`](https://github.com/JLOverdrive/YANAPAY/tree/v1.0.0) (asociada al commit de compilación `9c449f648950bd11951ad8a30f41b61db4212fd2`)
