@@ -61,6 +61,17 @@ class AuthService {
     }
   }
 
+  Future<void> sendPasswordResetEmail(String email) async {
+    try {
+      await _auth.sendPasswordResetEmail(email: email.trim());
+    } on FirebaseAuthException catch (e) {
+      if (e.code == 'network-request-failed') {
+        throw 'No se pudo enviar el enlace por un problema de conexión.';
+      }
+      throw 'No se pudo enviar el enlace de restablecimiento.';
+    }
+  }
+
   /// Registra un nuevo usuario con correo, contraseña y nombre.
   /// El rol se completa posteriormente en la pantalla 04.
   /// Si falla el guardado en Firestore, elimina la cuenta para evitar inconsistencias.

@@ -1,4 +1,7 @@
 {
+  "functions": {
+    "source": "functions"
+  },
   "firestore": {
     "rules": "firestore.rules"
   },
@@ -8,6 +11,9 @@
     },
     "firestore": {
       "port": 18080
+    },
+    "functions": {
+      "port": 15001
     }
   }
 }

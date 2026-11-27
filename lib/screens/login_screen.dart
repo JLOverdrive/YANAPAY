@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+
 import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
 import 'provisional_home_screen.dart';
@@ -56,9 +57,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
       if (mounted && user.hasRole) {
         Navigator.of(context).pushAndRemoveUntil(
-          MaterialPageRoute(
-            builder: (_) => ProvisionalHomeScreen(user: user),
-          ),
+          MaterialPageRoute(builder: (_) => ProvisionalHomeScreen(user: user)),
           (route) => false,
         );
       } else if (mounted) {
@@ -300,8 +299,8 @@ class _LoginScreenState extends State<LoginScreen> {
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: AppColors.deepGreen,
                                 foregroundColor: AppColors.lightCream,
-                                disabledBackgroundColor:
-                                    AppColors.deepGreen.withValues(alpha: 0.55),
+                                disabledBackgroundColor: AppColors.deepGreen
+                                    .withValues(alpha: 0.55),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(30),
                                 ),

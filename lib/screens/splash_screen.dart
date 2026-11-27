@@ -1,4 +1,7 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
+
 import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
 import 'login_screen.dart';
@@ -31,7 +34,9 @@ class _SplashScreenState extends State<SplashScreen> {
     final currentFirebaseUser = _authService.currentUser;
     if (currentFirebaseUser != null) {
       try {
-        final profile = await _authService.getUserProfile(currentFirebaseUser.uid);
+        final profile = await _authService.getUserProfile(
+          currentFirebaseUser.uid,
+        );
         if (profile != null && mounted) {
           Navigator.of(context).pushReplacement(
             MaterialPageRoute(
@@ -53,9 +58,8 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 
   void _openLogin() {
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const LoginScreen()),
-    );
+    Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => const LoginScreen()));
   }
 
   @override
@@ -74,12 +78,22 @@ class _SplashScreenState extends State<SplashScreen> {
         child: LayoutBuilder(
           builder: (context, constraints) {
             final screenHeight = constraints.maxHeight;
-            final headerHeight =
-                (screenHeight * 0.30).clamp(220.0, 300.0).toDouble();
-            final imageTop = headerHeight - 24.0;
-            final creamTop = (screenHeight * 0.79)
-                .clamp(imageTop + 260.0, screenHeight - 150.0)
+            final headerMinimum = math.min(220.0, screenHeight * 0.45);
+            final headerMaximum = math.max(headerMinimum, screenHeight * 0.55);
+            final headerHeight = (screenHeight * 0.30)
+                .clamp(headerMinimum, headerMaximum)
                 .toDouble();
+            final imageTop = headerHeight - 24.0;
+            final panelMaximum = math.max(0.0, screenHeight - 140.0);
+            final panelMinimum = math.min(imageTop + 220.0, panelMaximum);
+            final creamTop = (screenHeight * 0.79)
+                .clamp(panelMinimum, panelMaximum)
+                .toDouble();
+            final imageHeight = math.max(0.0, creamTop - imageTop + 92.0);
+            final buttonTop = math.min(
+              creamTop + 54.0,
+              math.max(0.0, screenHeight - 58.0),
+            );
 
             return Stack(
               fit: StackFit.expand,
@@ -89,7 +103,7 @@ class _SplashScreenState extends State<SplashScreen> {
                   top: imageTop,
                   left: 0,
                   right: 0,
-                  height: creamTop - imageTop + 92.0,
+                  height: imageHeight,
                   child: Image.asset(
                     'assets/images/vegetables_basket.png',
                     fit: BoxFit.cover,
@@ -182,7 +196,7 @@ class _SplashScreenState extends State<SplashScreen> {
                 ),
 
                 Positioned(
-                  top: creamTop + 54,
+                  top: buttonTop,
                   left: 32,
                   right: 32,
                   child: SizedBox(

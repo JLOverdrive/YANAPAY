@@ -125,9 +125,8 @@ class _PrepaidSupplyFormScreenState extends State<PrepaidSupplyFormScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            _isMerchant
-                ? 'Aporte registrado y disponible para la comunidad.'
-                : 'Aporte enviado para confirmación del comercio.',
+            'Aporte registrado correctamente. El comerciante deberá confirmar '
+            'su disponibilidad.',
           ),
           backgroundColor: AppColors.deepGreen,
         ),

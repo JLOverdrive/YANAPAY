@@ -14,14 +14,17 @@ class AppColors {
   static const Color corn = Color(0xFFE8B33C); // Acento de víveres prepagados
   static const Color darkCoffee = Color(0xFF2B2118); // Texto principal
   static const Color softCoffee = Color(0xFF6B5E50); // Texto secundario
-  static const Color warmGray = Color(0xFF8A8175); // Estado agotado o finalizado
+  static const Color warmGray = Color(
+    0xFF8A8175,
+  ); // Estado agotado o finalizado
   static const Color error = Color(0xFFB3261E); // Mensajes y bordes de error
 
   // Colores fijos por tipo de apoyo en toda la app (sección 2)
   static const Color promotion = terracotta; // Promociones de alimentos
   static const Color donation = deepGreen; // Donaciones directas
   static const Color prepaidSupplies = corn; // Víveres prepagados
-  static const Color prepaidSuppliesOnColor = darkCoffee; // Texto legible sobre maíz
+  static const Color prepaidSuppliesOnColor =
+      darkCoffee; // Texto legible sobre maíz
 }
 
 /// Dimensiones y formas estándar del proyecto YANAPAY.

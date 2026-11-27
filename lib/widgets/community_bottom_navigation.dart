@@ -54,8 +54,8 @@ class CommunityBottomNavigation extends StatelessWidget {
                         color: item.prominent
                             ? AppColors.corn
                             : selected
-                                ? AppColors.deepGreen
-                                : Colors.transparent,
+                            ? AppColors.deepGreen
+                            : Colors.transparent,
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
@@ -63,8 +63,8 @@ class CommunityBottomNavigation extends StatelessWidget {
                         size: item.prominent ? 25 : 23,
                         color: item.prominent || selected
                             ? item.prominent
-                                ? AppColors.darkCoffee
-                                : AppColors.lightCream
+                                  ? AppColors.darkCoffee
+                                  : AppColors.lightCream
                             : AppColors.darkCoffee,
                       ),
                     ),

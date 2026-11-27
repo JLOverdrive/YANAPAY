@@ -61,7 +61,8 @@ class _ImagePickerFieldState extends State<ImagePickerField> {
       }
 
       final temporaryDirectory = await getTemporaryDirectory();
-      final outputPath = '${temporaryDirectory.path}/yanapay_${DateTime.now().microsecondsSinceEpoch}.jpg';
+      final outputPath =
+          '${temporaryDirectory.path}/yanapay_${DateTime.now().microsecondsSinceEpoch}.jpg';
       final compressed = await FlutterImageCompress.compressAndGetFile(
         source.path,
         outputPath,
@@ -109,11 +110,7 @@ class _ImagePickerFieldState extends State<ImagePickerField> {
         if (_selectedFile != null)
           ClipRRect(
             borderRadius: AppDimensions.borderRadiusMedium,
-            child: Image.file(
-              _selectedFile!,
-              height: 180,
-              fit: BoxFit.cover,
-            ),
+            child: Image.file(_selectedFile!, height: 180, fit: BoxFit.cover),
           )
         else
           Container(
@@ -130,6 +127,24 @@ class _ImagePickerFieldState extends State<ImagePickerField> {
             ),
           ),
         const SizedBox(height: 10),
+        if (_selectedFile != null)
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: _isProcessing
+                  ? null
+                  : () {
+                      setState(() {
+                        _selectedFile = null;
+                        _errorMessage = null;
+                      });
+                      widget.onChanged(null);
+                      widget.onError?.call(null);
+                    },
+              icon: const Icon(Icons.delete_outline_rounded),
+              label: const Text('Eliminar fotografía'),
+            ),
+          ),
         OutlinedButton.icon(
           onPressed: _isProcessing ? null : _pickImage,
           icon: _isProcessing

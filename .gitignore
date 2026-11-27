@@ -31,8 +31,17 @@ migrate_working_dir/
 .pub-cache/
 .pub/
 /build/
+/android/build/
+/android/.kotlin/
 /coverage/
 **/node_modules/
+*.apk
+*.aab
+*.env
+*.env.*
+*.jks
+*.keystore
+*.p12
 
 # Symbolication related
 app.*.symbols

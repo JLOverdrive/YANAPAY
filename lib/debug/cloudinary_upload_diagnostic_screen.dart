@@ -54,12 +54,15 @@ class _CloudinaryUploadDiagnosticScreenState
     if (_isUploading) return;
     final file = _optimizedFile;
     if (file == null) {
-      setState(() => _errorMessage = 'Selecciona una fotografía antes de subirla.');
+      setState(
+        () => _errorMessage = 'Selecciona una fotografía antes de subirla.',
+      );
       return;
     }
     if (_auth.currentUser == null) {
-      setState(() => _errorMessage =
-          'No hay una sesión autenticada. Inicia sesión y vuelve a abrir la prueba.');
+      setState(
+        () => _errorMessage = 'No hay una sesión autenticada. Inicia sesión y vuelve a abrir la prueba.',
+      );
       return;
     }
 
@@ -195,7 +198,10 @@ class _MessageCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: TextStyle(fontWeight: FontWeight.w700, color: color)),
+                Text(
+                  title,
+                  style: TextStyle(fontWeight: FontWeight.w700, color: color),
+                ),
                 const SizedBox(height: 4),
                 Text(message),
               ],

@@ -31,29 +31,36 @@ class CloudinaryUploadService {
   static const String _signUploadUrl =
       'https://yanapay-imagenes-api.eljoseperez22p.workers.dev/sign-upload';
   static const Duration _requestTimeout = Duration(seconds: 15);
+  static const bool _emulatorMode = bool.fromEnvironment(
+    'YANAPAY_USE_FIREBASE_EMULATORS',
+    defaultValue: false,
+  );
 
   final AuthService _authService;
   final http.Client _client;
 
-  CloudinaryUploadService({
-    AuthService? authService,
-    http.Client? client,
-  })  : _authService = authService ?? AuthService(),
-        _client = client ?? http.Client();
+  CloudinaryUploadService({AuthService? authService, http.Client? client})
+    : _authService = authService ?? AuthService(),
+      _client = client ?? http.Client();
 
   /// Solicita al Worker los parámetros firmados para una subida de imagen.
   Future<CloudinaryUploadSignature> requestUploadSignature() async {
+    if (_emulatorMode) {
+      throw 'Las cargas de imágenes están desactivadas en el entorno de emuladores.';
+    }
     final token = await _authService.getFreshIdToken();
 
     http.Response response;
     try {
-      response = await _client.post(
-        Uri.parse(_signUploadUrl),
-        headers: <String, String>{
-          'Accept': 'application/json',
-          'Authorization': 'Bearer $token',
-        },
-      ).timeout(_requestTimeout);
+      response = await _client
+          .post(
+            Uri.parse(_signUploadUrl),
+            headers: <String, String>{
+              'Accept': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+          )
+          .timeout(_requestTimeout);
     } on TimeoutException {
       throw 'La solicitud de firma tardó demasiado. Inténtalo de nuevo.';
     } on SocketException {
@@ -110,7 +117,9 @@ class CloudinaryUploadService {
       });
 
     try {
-      request.files.add(await http.MultipartFile.fromPath('file', imageFile.path));
+      request.files.add(
+        await http.MultipartFile.fromPath('file', imageFile.path),
+      );
       final response = await _client.send(request).timeout(_requestTimeout);
       final body = await response.stream.bytesToString();
       if (response.statusCode < 200 || response.statusCode >= 300) {

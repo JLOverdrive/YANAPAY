@@ -4,6 +4,7 @@ class NotificationModel {
   final String id;
   final String title;
   final String message;
+  final String? type;
   final String? publicationId;
   final bool read;
   final DateTime? createdAt;
@@ -13,6 +14,7 @@ class NotificationModel {
     required this.title,
     required this.message,
     required this.read,
+    this.type,
     this.publicationId,
     this.createdAt,
   });
@@ -26,6 +28,7 @@ class NotificationModel {
       id: snapshot.id,
       title: data['title'] as String? ?? 'YANAPAY',
       message: data['message'] as String? ?? '',
+      type: data['type'] as String?,
       publicationId: data['publicationId'] as String?,
       read: data['read'] as bool? ?? false,
       createdAt: timestamp is Timestamp ? timestamp.toDate() : null,

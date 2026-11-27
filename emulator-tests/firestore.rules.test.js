@@ -5,7 +5,12 @@ const {
   assertSucceeds,
   initializeTestEnvironment,
 } = require('@firebase/rules-unit-testing');
-const { doc, getDoc, setDoc, updateDoc } = require('firebase/firestore');
+const {
+  doc,
+  getDoc,
+  setDoc,
+  updateDoc,
+} = require('firebase/firestore');
 
 const PROJECT_ID = 'yanapay-268bf';
 let testEnv;
@@ -59,6 +64,15 @@ async function seedData() {
         latitude: -2.76,
         longitude: -78.93,
         isEnabled: true,
+      }),
+      setDoc(doc(db, 'merchant_profiles', 'legacy-directory-id'), {
+        merchantUid: otherMerchantUid,
+        establishmentName: 'Comercio legado',
+        community: 'Sisid',
+        address: 'Referencia legada',
+        isEnabled: true,
+        latitude: -2.78,
+        longitude: -78.95,
       }),
       setDoc(doc(db, 'notifications', 'donor-notification'), {
         recipientUid: donorUid,
@@ -135,7 +149,30 @@ test('merchant can create only its own enabled directory profile', async () => {
 test('donor can read enabled directory but cannot enumerate private users', async () => {
   const db = testEnv.authenticatedContext(donorUid).firestore();
   await assertSucceeds(getDoc(doc(db, 'merchant_profiles', merchantUid)));
+  const directory = await assertSucceeds(
+    db.collection('merchant_profiles').where('isEnabled', '==', true).get(),
+  );
+  assert.ok(directory.docs.some((item) => item.id === 'legacy-directory-id'));
+  const legacyLookup = await assertSucceeds(
+    db
+      .collection('merchant_profiles')
+      .where('merchantUid', '==', otherMerchantUid)
+      .where('isEnabled', '==', true)
+      .limit(1)
+      .get(),
+  );
+  assert.ok(
+    legacyLookup.docs.some((item) => item.id === 'legacy-directory-id'),
+  );
   await assertFails(getDoc(doc(db, 'users', merchantUid)));
+});
+
+test('merchant can update a legacy profile linked by merchantUid', async () => {
+  const db = testEnv.authenticatedContext(otherMerchantUid).firestore();
+  await assertSucceeds(updateDoc(doc(db, 'merchant_profiles', 'legacy-directory-id'), {
+    address: 'Nueva referencia legada',
+    updatedAt: new Date(),
+  }));
 });
 
 test('donor creates pending contribution; donor cannot confirm it', async () => {
@@ -174,6 +211,72 @@ test('linked merchant can confirm and exhaust; unrelated merchant cannot', async
     exhaustedAt: new Date(),
     updatedAt: new Date(),
   }));
+});
+
+test('donor or linked merchant can cancel only a pending prepaid contribution', async () => {
+  const donorDb = testEnv.authenticatedContext(donorUid).firestore();
+  const donorReference = doc(donorDb, 'publications', 'donor-cancelled-prepaid');
+  await assertSucceeds(setDoc(donorReference, publication()));
+  await assertSucceeds(updateDoc(donorReference, {
+    status: 'cancelled',
+    cancelledByUid: donorUid,
+    cancelledAt: new Date(),
+    updatedAt: new Date(),
+  }));
+
+  const merchantReference = doc(
+    donorDb,
+    'publications',
+    'merchant-cancelled-prepaid',
+  );
+  await assertSucceeds(setDoc(merchantReference, publication()));
+  const merchantDb = testEnv.authenticatedContext(merchantUid).firestore();
+  const merchantUpdateReference = doc(
+    merchantDb,
+    'publications',
+    'merchant-cancelled-prepaid',
+  );
+  await assertSucceeds(updateDoc(merchantUpdateReference, {
+    status: 'cancelled',
+    cancelledByUid: merchantUid,
+    cancelledAt: new Date(),
+    updatedAt: new Date(),
+  }));
+
+  await assertFails(updateDoc(merchantUpdateReference, {
+    status: 'available',
+    confirmedByUid: merchantUid,
+    confirmedAt: new Date(),
+    updatedAt: new Date(),
+  }));
+});
+
+test('beneficiary and unrelated users cannot cancel a pending contribution', async () => {
+  const donorDb = testEnv.authenticatedContext(donorUid).firestore();
+  const reference = doc(donorDb, 'publications', 'protected-cancelled-prepaid');
+  await assertSucceeds(setDoc(reference, publication()));
+
+  const beneficiaryDb = testEnv.authenticatedContext(beneficiaryUid).firestore();
+  await assertFails(updateDoc(
+    doc(beneficiaryDb, 'publications', 'protected-cancelled-prepaid'),
+    {
+      status: 'cancelled',
+      cancelledByUid: beneficiaryUid,
+      cancelledAt: new Date(),
+      updatedAt: new Date(),
+    },
+  ));
+
+  const otherMerchantDb = testEnv.authenticatedContext(otherMerchantUid).firestore();
+  await assertFails(updateDoc(
+    doc(otherMerchantDb, 'publications', 'protected-cancelled-prepaid'),
+    {
+      status: 'cancelled',
+      cancelledByUid: otherMerchantUid,
+      cancelledAt: new Date(),
+      updatedAt: new Date(),
+    },
+  ));
 });
 
 test('beneficiary cannot create or update publications', async () => {

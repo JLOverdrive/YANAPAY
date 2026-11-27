@@ -147,7 +147,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
           SafeArea(
             child: LayoutBuilder(
               builder: (context, constraints) => SingleChildScrollView(
-                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
                 padding: const EdgeInsets.fromLTRB(22, 8, 22, 24),
                 child: ConstrainedBox(
                   constraints: BoxConstraints(minHeight: constraints.maxHeight),
@@ -171,27 +172,37 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           fit: BoxFit.contain,
                         ),
                         const SizedBox(height: 4),
-                        const Text('YANAPAY', style: TextStyle(
-                          fontFamily: AppTheme.titleFontFamily,
-                          fontSize: 28,
-                          fontWeight: FontWeight.w700,
-                          fontStyle: FontStyle.normal,
-                          color: AppColors.deepGreen,
-                        )),
+                        const Text(
+                          'YANAPAY',
+                          style: TextStyle(
+                            fontFamily: AppTheme.titleFontFamily,
+                            fontSize: 28,
+                            fontWeight: FontWeight.w700,
+                            fontStyle: FontStyle.normal,
+                            color: AppColors.deepGreen,
+                          ),
+                        ),
                         const SizedBox(height: 16),
-                        const Text('Crear cuenta', style: TextStyle(
-                          fontFamily: AppTheme.titleFontFamily,
-                          fontSize: 28,
-                          fontWeight: FontWeight.w700,
-                          fontStyle: FontStyle.normal,
-                          color: AppColors.darkCoffee,
-                        )),
+                        const Text(
+                          'Crear cuenta',
+                          style: TextStyle(
+                            fontFamily: AppTheme.titleFontFamily,
+                            fontSize: 28,
+                            fontWeight: FontWeight.w700,
+                            fontStyle: FontStyle.normal,
+                            color: AppColors.darkCoffee,
+                          ),
+                        ),
                         const SizedBox(height: 4),
                         const Text(
                           'Regístrate y sé parte de la\ncomunidad de Sisid.',
                           textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 16, height: 1.25,
-                            fontStyle: FontStyle.normal, color: AppColors.darkCoffee),
+                          style: TextStyle(
+                            fontSize: 16,
+                            height: 1.25,
+                            fontStyle: FontStyle.normal,
+                            color: AppColors.darkCoffee,
+                          ),
                         ),
                         const SizedBox(height: 18),
                         if (_errorMessage != null) _buildErrorMessage(),
@@ -200,9 +211,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           textCapitalization: TextCapitalization.words,
                           textInputAction: TextInputAction.next,
                           decoration: _fieldDecoration(
-                            hintText: 'Tu nombre completo', icon: Icons.person_outline_rounded),
-                          validator: (value) => value == null || value.trim().isEmpty
-                              ? 'Ingresa tu nombre completo' : null,
+                            hintText: 'Tu nombre completo',
+                            icon: Icons.person_outline_rounded,
+                          ),
+                          validator: (value) =>
+                              value == null || value.trim().isEmpty
+                              ? 'Ingresa tu nombre completo'
+                              : null,
                         ),
                         const SizedBox(height: 10),
                         TextFormField(
@@ -210,7 +225,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           keyboardType: TextInputType.emailAddress,
                           textInputAction: TextInputAction.next,
                           decoration: _fieldDecoration(
-                            hintText: 'tu@correo.com', icon: Icons.mail_outline_rounded),
+                            hintText: 'tu@correo.com',
+                            icon: Icons.mail_outline_rounded,
+                          ),
                           validator: _validateEmail,
                         ),
                         const SizedBox(height: 10),
@@ -219,16 +236,25 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           obscureText: _obscurePassword,
                           textInputAction: TextInputAction.next,
                           decoration: _fieldDecoration(
-                            hintText: 'Contraseña', icon: Icons.lock_outline_rounded,
+                            hintText: 'Contraseña',
+                            icon: Icons.lock_outline_rounded,
                             suffixIcon: IconButton(
-                              onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
-                              icon: Icon(_obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined,
-                                color: AppColors.darkCoffee),
+                              onPressed: () => setState(
+                                () => _obscurePassword = !_obscurePassword,
+                              ),
+                              icon: Icon(
+                                _obscurePassword
+                                    ? Icons.visibility_outlined
+                                    : Icons.visibility_off_outlined,
+                                color: AppColors.darkCoffee,
+                              ),
                             ),
                           ),
                           validator: (value) {
-                            if (value == null || value.isEmpty) return 'Ingresa una contraseña';
-                            if (value.length < 6) return 'Usa al menos 6 caracteres';
+                            if (value == null || value.isEmpty)
+                              return 'Ingresa una contraseña';
+                            if (value.length < 6)
+                              return 'Usa al menos 6 caracteres';
                             return null;
                           },
                         ),
@@ -238,16 +264,26 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           obscureText: _obscureConfirmPassword,
                           textInputAction: TextInputAction.done,
                           decoration: _fieldDecoration(
-                            hintText: 'Confirmar contraseña', icon: Icons.lock_outline_rounded,
+                            hintText: 'Confirmar contraseña',
+                            icon: Icons.lock_outline_rounded,
                             suffixIcon: IconButton(
-                              onPressed: () => setState(() => _obscureConfirmPassword = !_obscureConfirmPassword),
-                              icon: Icon(_obscureConfirmPassword ? Icons.visibility_outlined : Icons.visibility_off_outlined,
-                                color: AppColors.darkCoffee),
+                              onPressed: () => setState(
+                                () => _obscureConfirmPassword =
+                                    !_obscureConfirmPassword,
+                              ),
+                              icon: Icon(
+                                _obscureConfirmPassword
+                                    ? Icons.visibility_outlined
+                                    : Icons.visibility_off_outlined,
+                                color: AppColors.darkCoffee,
+                              ),
                             ),
                           ),
                           validator: (value) {
-                            if (value == null || value.isEmpty) return 'Confirma tu contraseña';
-                            if (value != _passwordController.text) return 'Las contraseñas no coinciden';
+                            if (value == null || value.isEmpty)
+                              return 'Confirma tu contraseña';
+                            if (value != _passwordController.text)
+                              return 'Las contraseñas no coinciden';
                             return null;
                           },
                         ),
@@ -256,17 +292,31 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           width: double.infinity,
                           height: 52,
                           child: ElevatedButton(
-                            onPressed: _isLoading || _isGoogleLoading ? null : _handleRegister,
+                            onPressed: _isLoading || _isGoogleLoading
+                                ? null
+                                : _handleRegister,
                             style: ElevatedButton.styleFrom(
                               backgroundColor: AppColors.deepGreen,
                               foregroundColor: AppColors.lightCream,
                               shape: const StadiumBorder(),
                             ),
-                            child: _isLoading ? const SizedBox(
-                              height: 22, width: 22,
-                              child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.lightCream),
-                            ) : const Text('Crear cuenta', style: TextStyle(
-                              fontSize: 16, fontWeight: FontWeight.w700, fontStyle: FontStyle.normal)),
+                            child: _isLoading
+                                ? const SizedBox(
+                                    height: 22,
+                                    width: 22,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: AppColors.lightCream,
+                                    ),
+                                  )
+                                : const Text(
+                                    'Crear cuenta',
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w700,
+                                      fontStyle: FontStyle.normal,
+                                    ),
+                                  ),
                           ),
                         ),
                         const SizedBox(height: 14),
@@ -276,17 +326,38 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           width: double.infinity,
                           height: 52,
                           child: OutlinedButton.icon(
-                            onPressed: _isLoading || _isGoogleLoading ? null : _handleGoogleRegister,
-                            icon: _isGoogleLoading ? const SizedBox(
-                              width: 20, height: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.deepGreen),
-                            ) : SvgPicture.asset('assets/images/google_g.svg', width: 21, height: 21),
-                            label: Text(_isGoogleLoading ? 'Conectando con Google...' : 'Continuar con Google',
-                              style: const TextStyle(color: AppColors.darkCoffee,
-                                fontWeight: FontWeight.w700, fontStyle: FontStyle.normal)),
+                            onPressed: _isLoading || _isGoogleLoading
+                                ? null
+                                : _handleGoogleRegister,
+                            icon: _isGoogleLoading
+                                ? const SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: AppColors.deepGreen,
+                                    ),
+                                  )
+                                : SvgPicture.asset(
+                                    'assets/images/google_g.svg',
+                                    width: 21,
+                                    height: 21,
+                                  ),
+                            label: Text(
+                              _isGoogleLoading
+                                  ? 'Conectando con Google...'
+                                  : 'Continuar con Google',
+                              style: const TextStyle(
+                                color: AppColors.darkCoffee,
+                                fontWeight: FontWeight.w700,
+                                fontStyle: FontStyle.normal,
+                              ),
+                            ),
                             style: OutlinedButton.styleFrom(
                               backgroundColor: AppColors.lightCream,
-                              side: BorderSide(color: AppColors.sand.withValues(alpha: .6)),
+                              side: BorderSide(
+                                color: AppColors.sand.withValues(alpha: .6),
+                              ),
                               shape: const StadiumBorder(),
                             ),
                           ),
@@ -295,13 +366,25 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         Wrap(
                           alignment: WrapAlignment.center,
                           children: [
-                            const Text('¿Ya tienes cuenta? ', style: TextStyle(
-                              color: AppColors.darkCoffee, fontSize: 15, fontStyle: FontStyle.normal)),
+                            const Text(
+                              '¿Ya tienes cuenta? ',
+                              style: TextStyle(
+                                color: AppColors.darkCoffee,
+                                fontSize: 15,
+                                fontStyle: FontStyle.normal,
+                              ),
+                            ),
                             GestureDetector(
                               onTap: () => Navigator.of(context).pop(),
-                              child: const Text('Inicia sesión', style: TextStyle(
-                                color: AppColors.deepGreen, fontSize: 15,
-                                fontWeight: FontWeight.w700, fontStyle: FontStyle.normal)),
+                              child: const Text(
+                                'Inicia sesión',
+                                style: TextStyle(
+                                  color: AppColors.deepGreen,
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                  fontStyle: FontStyle.normal,
+                                ),
+                              ),
                             ),
                           ],
                         ),
@@ -327,25 +410,43 @@ class _RegisterScreenState extends State<RegisterScreen> {
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.error.withValues(alpha: .35)),
       ),
-      child: Row(children: [
-        const Icon(Icons.error_outline_rounded, color: AppColors.error),
-        const SizedBox(width: 8),
-        Expanded(child: Text(_errorMessage!, style: const TextStyle(
-          color: AppColors.error, fontSize: 14, fontStyle: FontStyle.normal))),
-      ]),
+      child: Row(
+        children: [
+          const Icon(Icons.error_outline_rounded, color: AppColors.error),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              _errorMessage!,
+              style: const TextStyle(
+                color: AppColors.error,
+                fontSize: 14,
+                fontStyle: FontStyle.normal,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
   Widget _buildDividerLabel(String label) {
-    return Row(children: [
-      const Expanded(child: Divider(color: AppColors.sand)),
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        child: Text(label, style: const TextStyle(
-          color: AppColors.darkCoffee, fontSize: 14, fontStyle: FontStyle.normal)),
-      ),
-      const Expanded(child: Divider(color: AppColors.sand)),
-    ]);
+    return Row(
+      children: [
+        const Expanded(child: Divider(color: AppColors.sand)),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Text(
+            label,
+            style: const TextStyle(
+              color: AppColors.darkCoffee,
+              fontSize: 14,
+              fontStyle: FontStyle.normal,
+            ),
+          ),
+        ),
+        const Expanded(child: Divider(color: AppColors.sand)),
+      ],
+    );
   }
 }
 
@@ -354,19 +455,34 @@ class _RegisterCornerDecorations extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return IgnorePointer(child: Stack(children: [
-      Positioned(top: -52, right: -54, child: _leaf(164, const Color(0xFFDFF0A6))),
-      Positioned(bottom: -72, left: -50, child: _leaf(176, const Color(0xFFD7EEA4))),
-    ]));
+    return IgnorePointer(
+      child: Stack(
+        children: [
+          Positioned(
+            top: -52,
+            right: -54,
+            child: _leaf(164, const Color(0xFFDFF0A6)),
+          ),
+          Positioned(
+            bottom: -72,
+            left: -50,
+            child: _leaf(176, const Color(0xFFD7EEA4)),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _leaf(double size, Color color) {
     return Container(
-      width: size, height: size,
+      width: size,
+      height: size,
       decoration: BoxDecoration(
         color: color.withValues(alpha: .78),
         borderRadius: const BorderRadius.only(
-          topRight: Radius.circular(110), bottomLeft: Radius.circular(110)),
+          topRight: Radius.circular(110),
+          bottomLeft: Radius.circular(110),
+        ),
       ),
     );
   }

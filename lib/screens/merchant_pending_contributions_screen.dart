@@ -9,10 +9,7 @@ import '../theme/app_theme.dart';
 class MerchantPendingContributionsScreen extends StatefulWidget {
   final UserModel user;
 
-  const MerchantPendingContributionsScreen({
-    super.key,
-    required this.user,
-  });
+  const MerchantPendingContributionsScreen({super.key, required this.user});
 
   @override
   State<MerchantPendingContributionsScreen> createState() =>
@@ -25,50 +22,53 @@ class _MerchantPendingContributionsScreenState
   String? _busyId;
 
   Future<void> _confirm(PublicationModel item) async {
-    await _runAction(item.id, () => _repository.confirmContribution(
-      contribution: item,
-      merchant: widget.user,
-    ));
+    await _runAction(
+      item.id,
+      () => _repository.confirmContribution(
+        contribution: item,
+        merchant: widget.user,
+      ),
+    );
   }
 
-  Future<void> _reject(PublicationModel item) async {
-    final controller = TextEditingController();
-    final reason = await showDialog<String>(
+  Future<void> _cancel(PublicationModel item) async {
+    final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Rechazar aporte'),
-        content: TextField(
-          controller: controller,
-          minLines: 2,
-          maxLines: 4,
-          decoration: const InputDecoration(hintText: 'Motivo del rechazo'),
+        title: const Text('Eliminar aporte'),
+        content: const Text(
+          '¿Deseas eliminar este registro de víveres prepagados? '
+          'Esta acción no podrá deshacerse.',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Cancelar'),
+            child: const Text('Volver'),
           ),
           ElevatedButton(
-            onPressed: () => Navigator.of(dialogContext).pop(controller.text),
-            child: const Text('Rechazar'),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Eliminar aporte'),
           ),
         ],
       ),
     );
-    controller.dispose();
-    if (reason == null || reason.trim().isEmpty) return;
-    await _runAction(item.id, () => _repository.rejectContribution(
-      contribution: item,
-      merchant: widget.user,
-      reason: reason,
-    ));
+    if (confirmed == true) {
+      await _runAction(
+        item.id,
+        () => _repository.cancelPendingContribution(
+          contribution: item,
+          actor: widget.user,
+        ),
+      );
+    }
   }
 
   Future<void> _exhaust(PublicationModel item) async {
-    await _runAction(item.id, () => _repository.markExhausted(
-      contribution: item,
-      merchant: widget.user,
-    ));
+    await _runAction(
+      item.id,
+      () =>
+          _repository.markExhausted(contribution: item, merchant: widget.user),
+    );
   }
 
   Future<void> _runAction(String id, Future<void> Function() action) async {
@@ -103,7 +103,8 @@ class _MerchantPendingContributionsScreenState
       body: StreamBuilder<List<PublicationModel>>(
         stream: _repository.watchMerchantContributions(widget.user.id),
         builder: (context, snapshot) {
-          if (snapshot.hasError) return _stateMessage(snapshot.error.toString());
+          if (snapshot.hasError)
+            return _stateMessage(snapshot.error.toString());
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
           }
@@ -129,49 +130,94 @@ class _MerchantPendingContributionsScreenState
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(14),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            if (item.secureUrl != null)
-              ClipRRect(
-                borderRadius: BorderRadius.circular(10),
-                child: Image.network(item.secureUrl!, width: 64, height: 64, fit: BoxFit.cover),
-              )
-            else
-              const Icon(Icons.shopping_basket_outlined, size: 52, color: AppColors.deepGreen),
-            const SizedBox(width: 12),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(item.title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-              Text('Cantidad: ${item.quantityInitial}', style: const TextStyle(color: AppColors.softCoffee)),
-              Text('Registrado por: ${item.authorName}', style: const TextStyle(color: AppColors.softCoffee)),
-            ])),
-          ]),
-          const SizedBox(height: 10),
-          Text(item.products, style: const TextStyle(fontSize: 15)),
-          const SizedBox(height: 8),
-          _StatusChip(status: item.status),
-          if (isPending) ...[
-            const SizedBox(height: 12),
-            Row(children: [
-              Expanded(child: OutlinedButton(
-                onPressed: busy ? null : () => _reject(item),
-                child: const Text('Rechazar'),
-              )),
-              const SizedBox(width: 8),
-              Expanded(child: ElevatedButton(
-                onPressed: busy ? null : () => _confirm(item),
-                child: busy ? const SizedBox(width: 18, height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2)) : const Text('Confirmar recepción'),
-              )),
-            ]),
-          ],
-          if (isAvailable) ...[
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                if (item.secureUrl != null)
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: Image.network(
+                      item.secureUrl!,
+                      width: 64,
+                      height: 64,
+                      fit: BoxFit.cover,
+                    ),
+                  )
+                else
+                  const Icon(
+                    Icons.shopping_basket_outlined,
+                    size: 52,
+                    color: AppColors.deepGreen,
+                  ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        item.title,
+                        style: const TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      Text(
+                        'Cantidad: ${item.quantityInitial}',
+                        style: const TextStyle(color: AppColors.softCoffee),
+                      ),
+                      Text(
+                        'Registrado por: ${item.authorName}',
+                        style: const TextStyle(color: AppColors.softCoffee),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
             const SizedBox(height: 10),
-            SizedBox(width: double.infinity, child: OutlinedButton(
-              onPressed: busy ? null : () => _exhaust(item),
-              child: const Text('Marcar como agotado'),
-            )),
+            Text(item.products, style: const TextStyle(fontSize: 15)),
+            const SizedBox(height: 8),
+            _StatusChip(status: item.status),
+            if (isPending) ...[
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: busy ? null : () => _cancel(item),
+                      child: const Text('Eliminar aporte'),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: busy ? null : () => _confirm(item),
+                      child: busy
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Text('Confirmar recepción'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+            if (isAvailable) ...[
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton(
+                  onPressed: busy ? null : () => _exhaust(item),
+                  child: const Text('Marcar como agotado'),
+                ),
+              ),
+            ],
           ],
-        ]),
+        ),
       ),
     );
   }
@@ -195,10 +241,17 @@ class _StatusChip extends StatelessWidget {
       PublicationModel.statusPending => 'Pendiente de confirmación',
       PublicationModel.statusAvailable => 'Disponible',
       PublicationModel.statusExhausted => 'Agotado',
+      PublicationModel.statusCancelled =>
+        'Eliminado; revisar y registrar nuevamente',
       PublicationModel.statusRejected => 'Rechazado',
       _ => status,
     };
-    return Text(label, style: const TextStyle(
-      color: AppColors.deepGreen, fontWeight: FontWeight.w700));
+    return Text(
+      label,
+      style: const TextStyle(
+        color: AppColors.deepGreen,
+        fontWeight: FontWeight.w700,
+      ),
+    );
   }
 }

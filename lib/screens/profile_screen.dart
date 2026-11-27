@@ -6,10 +6,13 @@ import '../theme/app_theme.dart';
 import '../widgets/community_bottom_navigation.dart';
 import 'community_home_screen.dart';
 import 'community_map_screen.dart';
+import 'about_yanapay_screen.dart';
+import 'help_support_screen.dart';
 import 'merchant_location_screen.dart';
-import 'notifications_screen.dart';
 import 'publication_menu_screen.dart';
+import 'settings_screen.dart';
 import 'splash_screen.dart';
+import 'user_data_screen.dart';
 
 /// Pantalla 06 · Mi perfil.
 class ProfileScreen extends StatefulWidget {
@@ -179,7 +182,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ),
                       ),
                       IconButton(
-                        onPressed: () => _showPending('La configuración'),
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute(builder: (_) => SettingsScreen()),
+                        ),
                         icon: const Icon(Icons.settings_outlined),
                         color: AppColors.darkCoffee,
                         iconSize: 25,
@@ -250,6 +255,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     Icons.person_outline_rounded,
                     'Mis datos',
                     'Datos de tu cuenta',
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => UserDataScreen(user: widget.user),
+                      ),
+                    ),
                   ),
                   if (_canPublish)
                     _buildOption(
@@ -288,24 +298,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                     ),
                   _buildOption(
-                    Icons.notifications_none_rounded,
-                    'Notificaciones',
-                    'Avisos de la comunidad',
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => NotificationsScreen(user: widget.user),
-                      ),
-                    ),
-                  ),
-                  _buildOption(
                     Icons.help_outline_rounded,
                     'Ayuda y soporte',
                     'Resuelve tus dudas',
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const HelpSupportScreen(),
+                      ),
+                    ),
                   ),
                   _buildOption(
                     Icons.info_outline_rounded,
                     'Acerca de YANAPAY',
                     'Conoce nuestra comunidad',
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const AboutYanapayScreen(),
+                      ),
+                    ),
                   ),
                   const SizedBox(height: 18),
                   SizedBox(
@@ -385,8 +395,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
             child: Row(
               children: [
-                Icon(icon, size: 25, color: AppColors.darkCoffee),
-                const SizedBox(width: 14),
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: AppColors.deepGreen.withValues(alpha: .10),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(icon, size: 22, color: AppColors.deepGreen),
+                ),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,

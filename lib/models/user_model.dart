@@ -68,7 +68,8 @@ class UserModel {
       name: data['name'] as String? ?? '',
       email: data['email'] as String? ?? '',
       role: data['role'] as String?,
-      status: data['status'] as String? ??
+      status:
+          data['status'] as String? ??
           ((data['role'] as String?) == null
               ? statusPendingRole
               : statusActive),

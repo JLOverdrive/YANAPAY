@@ -12,6 +12,8 @@ class PublicationModel {
   static const String statusPending = 'pending';
   static const String statusAvailable = 'available';
   static const String statusExhausted = 'exhausted';
+  static const String statusCancelled = 'cancelled';
+  // Conservado únicamente para poder leer registros históricos.
   static const String statusRejected = 'rejected';
 
   final String id;
@@ -42,6 +44,8 @@ class PublicationModel {
   final DateTime? rejectedAt;
   final String? rejectedByUid;
   final DateTime? exhaustedAt;
+  final DateTime? cancelledAt;
+  final String? cancelledByUid;
   final String? rejectionReason;
   final List<Map<String, dynamic>> history;
 
@@ -74,6 +78,8 @@ class PublicationModel {
     this.rejectedAt,
     this.rejectedByUid,
     this.exhaustedAt,
+    this.cancelledAt,
+    this.cancelledByUid,
     this.rejectionReason,
     this.history = const [],
   });
@@ -121,6 +127,8 @@ class PublicationModel {
       rejectedAt: readTimestamp(data['rejectedAt']),
       rejectedByUid: data['rejectedByUid'] as String?,
       exhaustedAt: readTimestamp(data['exhaustedAt']),
+      cancelledAt: readTimestamp(data['cancelledAt']),
+      cancelledByUid: data['cancelledByUid'] as String?,
       rejectionReason: data['rejectionReason'] as String?,
       history: history,
     );

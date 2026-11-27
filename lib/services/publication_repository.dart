@@ -35,23 +35,53 @@ class PublicationRepository {
   Future<List<MerchantDirectoryModel>> getEnabledMerchantProfiles({
     bool requireLocation = false,
   }) async {
-    Query<Map<String, dynamic>> query = _merchantProfiles.where(
-      'isEnabled',
-      isEqualTo: true,
-    );
-    if (requireLocation) query = query.where('hasLocation', isEqualTo: true);
-    final snapshot = await query.get();
-    return snapshot.docs
+    final snapshot = await _merchantProfiles
+        .where('isEnabled', isEqualTo: true)
+        .get();
+    final merchants = snapshot.docs
         .map(MerchantDirectoryModel.fromFirestore)
         .where((merchant) => merchant.isEnabled)
+        .toList(growable: false);
+    if (!requireLocation) return merchants;
+    return merchants
+        .where((merchant) => merchant.hasLocation)
         .toList(growable: false);
   }
 
   Future<MerchantDirectoryModel?> getMerchantProfile(String merchantUid) async {
-    final snapshot = await _merchantProfiles.doc(merchantUid).get();
-    return snapshot.exists
-        ? MerchantDirectoryModel.fromFirestore(snapshot)
-        : null;
+    final directReference = _merchantProfiles.doc(merchantUid);
+    final directSnapshot = await directReference.get();
+    if (directSnapshot.exists) {
+      return MerchantDirectoryModel.fromFirestore(directSnapshot);
+    }
+
+    // Compatibilidad con registros antiguos cuyo ID no era el UID, sin
+    // consultar ni exponer la colección privada `users`.
+    final legacySnapshot = await _merchantProfiles
+        .where('merchantUid', isEqualTo: merchantUid)
+        .where('isEnabled', isEqualTo: true)
+        .limit(1)
+        .get();
+    return legacySnapshot.docs.isEmpty
+        ? null
+        : MerchantDirectoryModel.fromFirestore(legacySnapshot.docs.first);
+  }
+
+  Future<DocumentReference<Map<String, dynamic>>> _merchantProfileReference(
+    String merchantUid,
+  ) async {
+    final directReference = _merchantProfiles.doc(merchantUid);
+    final directSnapshot = await directReference.get();
+    if (directSnapshot.exists) return directReference;
+
+    final legacySnapshot = await _merchantProfiles
+        .where('merchantUid', isEqualTo: merchantUid)
+        .where('isEnabled', isEqualTo: true)
+        .limit(1)
+        .get();
+    return legacySnapshot.docs.isEmpty
+        ? directReference
+        : legacySnapshot.docs.first.reference;
   }
 
   /// Permite al comerciante mantener su ficha pública usando su propio UID.
@@ -75,7 +105,7 @@ class PublicationRepository {
       throw 'La ubicación debe incluir latitud y longitud.';
     }
 
-    final reference = _merchantProfiles.doc(merchant.id);
+    final reference = await _merchantProfileReference(merchant.id);
     final existing = await reference.get();
     final data = <String, dynamic>{
       'merchantUid': merchant.id,
@@ -352,19 +382,51 @@ class PublicationRepository {
         });
   }
 
+  Future<PublicationPage> getAvailableCommunityPage({
+    DocumentSnapshot<Map<String, dynamic>>? startAfter,
+    int pageSize = 12,
+    String? kind,
+    bool newestFirst = true,
+  }) async {
+    // La consulta del muro no ordena en Firestore. Algunos documentos
+    // históricos no tienen `updatedAt` y ordenar por ese campo puede excluirlos
+    // o exigir un índice compuesto que no existe en todos los entornos. La
+    // paginación se mantiene estable con el orden natural de Firestore y la
+    // presentación se ordena después de convertir los documentos.
+    Query<Map<String, dynamic>> query = _collection.where(
+      'status',
+      isEqualTo: PublicationModel.statusAvailable,
+    );
+    // El filtro de tipo se aplica en el cliente para evitar una consulta
+    // compuesta `status + kind` que exigiría otro índice. El muro conserva la
+    // paginación por `status` y puede seguir buscando dentro de todas las
+    // publicaciones disponibles.
+    query = query.limit(pageSize);
+    if (startAfter != null) query = query.startAfterDocument(startAfter);
+    final snapshot = await query.get();
+    final items = _mapSnapshot(snapshot);
+    items.sort((a, b) {
+      final aDate = a.updatedAt ?? a.createdAt;
+      final bDate = b.updatedAt ?? b.createdAt;
+      if (aDate == null && bDate == null) return a.id.compareTo(b.id);
+      if (aDate == null) return 1;
+      if (bDate == null) return -1;
+      final comparison = bDate.compareTo(aDate);
+      return newestFirst ? comparison : -comparison;
+    });
+    return PublicationPage(
+      items: items,
+      lastDocument: snapshot.docs.isEmpty ? null : snapshot.docs.last,
+      hasMore: snapshot.docs.length == pageSize,
+    );
+  }
+
+  @Deprecated('Use getAvailableCommunityPage for the paginated feed.')
   Stream<List<PublicationModel>> watchAvailableCommunity() {
     return _collection
         .where('status', isEqualTo: PublicationModel.statusAvailable)
         .snapshots()
-        .map(_mapSnapshot)
-        .map(
-          (items) => items
-            ..sort(
-              (a, b) => (b.updatedAt ?? DateTime(0)).compareTo(
-                a.updatedAt ?? DateTime(0),
-              ),
-            ),
-        );
+        .map(_mapSnapshot);
   }
 
   Stream<List<PublicationModel>> watchOwnPublications(String authorUid) {
@@ -412,17 +474,23 @@ class PublicationRepository {
     );
   }
 
-  Future<void> rejectContribution({
+  Future<void> cancelPendingContribution({
     required PublicationModel contribution,
-    required UserModel merchant,
-    required String reason,
+    required UserModel actor,
   }) async {
-    if (reason.trim().isEmpty) throw 'Indica el motivo del rechazo.';
-    await _changePendingStatus(
+    final isOwner = actor.isDonor && contribution.authorUid == actor.id;
+    final isLinkedMerchant =
+        actor.isMerchant && contribution.merchantUid == actor.id;
+    if (!actor.hasRole ||
+        actor.status != UserModel.statusActive ||
+        (!isOwner && !isLinkedMerchant) ||
+        contribution.status != PublicationModel.statusPending) {
+      throw 'Solo se pueden eliminar aportes pendientes autorizados.';
+    }
+    await _updateStatus(
       contribution: contribution,
-      merchant: merchant,
-      status: PublicationModel.statusRejected,
-      rejectionReason: reason.trim(),
+      status: PublicationModel.statusCancelled,
+      changedByUid: actor.id,
     );
   }
 
@@ -498,7 +566,6 @@ class PublicationRepository {
     required PublicationModel contribution,
     required UserModel merchant,
     required String status,
-    String? rejectionReason,
   }) async {
     if (!merchant.isMerchant ||
         merchant.status != UserModel.statusActive ||
@@ -510,7 +577,6 @@ class PublicationRepository {
       contribution: contribution,
       status: status,
       changedByUid: merchant.id,
-      rejectionReason: rejectionReason,
     );
   }
 
@@ -518,7 +584,6 @@ class PublicationRepository {
     required PublicationModel contribution,
     required String status,
     required String changedByUid,
-    String? rejectionReason,
   }) async {
     final updates = <String, dynamic>{
       'status': status,
@@ -528,10 +593,9 @@ class PublicationRepository {
       updates['confirmedAt'] = FieldValue.serverTimestamp();
       updates['confirmedByUid'] = changedByUid;
     }
-    if (rejectionReason != null) updates['rejectionReason'] = rejectionReason;
-    if (status == PublicationModel.statusRejected) {
-      updates['rejectedAt'] = FieldValue.serverTimestamp();
-      updates['rejectedByUid'] = changedByUid;
+    if (status == PublicationModel.statusCancelled) {
+      updates['cancelledAt'] = FieldValue.serverTimestamp();
+      updates['cancelledByUid'] = changedByUid;
     }
     if (status == PublicationModel.statusExhausted) {
       updates['quantityAvailable'] = 0;
@@ -551,4 +615,16 @@ class PublicationRepository {
   List<PublicationModel> _mapSnapshot(
     QuerySnapshot<Map<String, dynamic>> snapshot,
   ) => snapshot.docs.map(PublicationModel.fromFirestore).toList();
+}
+
+class PublicationPage {
+  final List<PublicationModel> items;
+  final DocumentSnapshot<Map<String, dynamic>>? lastDocument;
+  final bool hasMore;
+
+  const PublicationPage({
+    required this.items,
+    required this.lastDocument,
+    required this.hasMore,
+  });
 }

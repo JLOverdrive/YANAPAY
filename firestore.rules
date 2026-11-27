@@ -122,11 +122,12 @@ service cloud.firestore {
           && request.resource.data.updatedAt is timestamp;
 
       allow update: if signedIn()
-          && request.auth.uid == merchantUid
           && currentUserIsActiveMerchant()
-          && resource.data.merchantUid == merchantUid
+          && resource.data.merchantUid == request.auth.uid
           && request.resource.data.merchantUid == resource.data.merchantUid
-          && request.resource.data.createdAt == resource.data.createdAt
+          && ((!resource.data.keys().hasAny(['createdAt'])
+                && !request.resource.data.keys().hasAny(['createdAt']))
+              || request.resource.data.createdAt == resource.data.createdAt)
           && request.resource.data.diff(resource.data).affectedKeys()
               .hasOnly([
                 'merchantUid',
@@ -144,10 +145,13 @@ service cloud.firestore {
           && request.resource.data.community is string
           && request.resource.data.community.size() > 0
           && request.resource.data.address is string
-          && request.resource.data.hasLocation is bool
-          && (request.resource.data.hasLocation == false
-              || (request.resource.data.latitude is number
-                  && request.resource.data.longitude is number))
+          && ((!request.resource.data.keys().hasAny(['hasLocation'])
+                && request.resource.data.latitude is number
+                && request.resource.data.longitude is number)
+              || (request.resource.data.hasLocation is bool
+                  && (request.resource.data.hasLocation == false
+                      || (request.resource.data.latitude is number
+                          && request.resource.data.longitude is number))))
           && request.resource.data.isEnabled is bool
           && request.resource.data.updatedAt is timestamp;
 
@@ -171,7 +175,8 @@ service cloud.firestore {
 
     match /publications/{publicationId} {
       // Publicaciones disponibles son visibles para usuarios autenticados;
-      // pendientes y rechazadas solo son visibles para sus participantes.
+      // pendientes, canceladas y registros históricos solo son visibles para
+      // sus participantes.
       allow read: if signedIn()
           && (resource.data.status == 'available'
               || resource.data.authorUid == request.auth.uid
@@ -222,18 +227,20 @@ service cloud.firestore {
           && ((currentUserIsActiveMerchant()
                 && resource.data.merchantUid == request.auth.uid)
               || (currentUserIsActiveDonor()
-                && resource.data.kind == 'direct_donation'
-                && resource.data.authorUid == request.auth.uid
-                && resource.data.merchantUid == ''))
+                && ((resource.data.kind == 'direct_donation'
+                      && resource.data.authorUid == request.auth.uid
+                      && resource.data.merchantUid == '')
+                    || (resource.data.kind == 'prepaid_supplies'
+                      && resource.data.source == 'donor_registered'
+                      && resource.data.authorUid == request.auth.uid))))
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
             'status',
             'updatedAt',
             'confirmedAt',
             'confirmedByUid',
-            'rejectedAt',
-            'rejectedByUid',
             'exhaustedAt',
-            'rejectionReason',
+            'cancelledAt',
+            'cancelledByUid',
             'quantityAvailable'
           ])
           && request.resource.data.authorUid == resource.data.authorUid
@@ -245,15 +252,9 @@ service cloud.firestore {
           && (
             (resource.data.status == 'pending'
               && request.resource.data.status == 'available'
-              && request.resource.data.confirmedByUid == request.auth.uid
+              && request.auth.uid == resource.data.merchantUid
+              && request.resource.data.confirmedByUid == resource.data.merchantUid
               && request.resource.data.confirmedAt is timestamp)
-            ||
-            (resource.data.status == 'pending'
-              && request.resource.data.status == 'rejected'
-              && request.resource.data.rejectionReason is string
-              && request.resource.data.rejectionReason.size() > 0
-              && request.resource.data.rejectedByUid == request.auth.uid
-              && request.resource.data.rejectedAt is timestamp)
             ||
             (resource.data.status == 'available'
               && request.resource.data.status == 'exhausted'
@@ -261,6 +262,13 @@ service cloud.firestore {
               && request.resource.data.exhaustedAt is timestamp
               && (request.auth.uid == resource.data.merchantUid
                   || request.auth.uid == resource.data.authorUid))
+            ||
+            (resource.data.status == 'pending'
+              && request.resource.data.status == 'cancelled'
+              && request.resource.data.cancelledByUid == request.auth.uid
+              && request.resource.data.cancelledAt is timestamp
+              && (request.auth.uid == resource.data.authorUid
+                  || request.auth.uid == resource.data.merchantUid))
           );
 
       match /problem_reports/{reporterUid} {

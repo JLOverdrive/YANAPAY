@@ -11,8 +11,10 @@ class CloudinaryUploadResult {
   factory CloudinaryUploadResult.fromJson(Map<String, dynamic> data) {
     final secureUrl = data['secure_url'];
     final publicId = data['public_id'];
-    if (secureUrl is! String || secureUrl.trim().isEmpty ||
-        publicId is! String || publicId.trim().isEmpty) {
+    if (secureUrl is! String ||
+        secureUrl.trim().isEmpty ||
+        publicId is! String ||
+        publicId.trim().isEmpty) {
       throw 'Cloudinary no devolvió los datos mínimos de la imagen.';
     }
 

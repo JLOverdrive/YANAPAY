@@ -24,11 +24,15 @@ class MyPublicationsScreen extends StatelessWidget {
             return const Center(child: CircularProgressIndicator());
           }
           if (snapshot.hasError) {
-            return const Center(child: Text('No se pudieron consultar tus publicaciones.'));
+            return const Center(
+              child: Text('No se pudieron consultar tus publicaciones.'),
+            );
           }
           final items = snapshot.data ?? const <PublicationModel>[];
           if (items.isEmpty) {
-            return const Center(child: Text('Todavía no tienes publicaciones.'));
+            return const Center(
+              child: Text('Todavía no tienes publicaciones.'),
+            );
           }
           return ListView.separated(
             padding: const EdgeInsets.all(16),
@@ -42,10 +46,12 @@ class MyPublicationsScreen extends StatelessWidget {
   }
 
   Widget _card(BuildContext context, PublicationModel item) {
-    final canExhaust = user.isMerchant &&
+    final canExhaust =
+        user.isMerchant &&
         item.merchantUid == user.id &&
         item.status == PublicationModel.statusAvailable;
-    final canExhaustDonation = user.isDonor &&
+    final canExhaustDonation =
+        user.isDonor &&
         item.kind == PublicationModel.kindDirectDonation &&
         item.authorUid == user.id &&
         item.status == PublicationModel.statusAvailable;
@@ -56,32 +62,48 @@ class MyPublicationsScreen extends StatelessWidget {
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: AppColors.sand),
       ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(item.title, style: const TextStyle(
-          fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.darkCoffee)),
-        const SizedBox(height: 4),
-        Text(_kindLabel(item.kind), style: const TextStyle(color: AppColors.deepGreen)),
-        const SizedBox(height: 4),
-        Text('Estado: ${item.status} · Cantidad: ${item.quantityAvailable}',
-          style: const TextStyle(color: AppColors.softCoffee)),
-        if (item.rejectionReason != null) ...[
-          const SizedBox(height: 5),
-          Text('Motivo: ${item.rejectionReason}',
-            style: const TextStyle(color: AppColors.error)),
-        ],
-        if (canExhaust || canExhaustDonation) ...[
-          const SizedBox(height: 10),
-          Align(
-            alignment: Alignment.centerRight,
-            child: TextButton(
-              onPressed: () => canExhaust
-                  ? _exhaust(context, item)
-                  : _exhaustDonation(context, item),
-              child: const Text('Marcar agotado'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            item.title,
+            style: const TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.w700,
+              color: AppColors.darkCoffee,
             ),
           ),
+          const SizedBox(height: 4),
+          Text(
+            _kindLabel(item.kind),
+            style: const TextStyle(color: AppColors.deepGreen),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Estado: ${item.status} · Cantidad: ${item.quantityAvailable}',
+            style: const TextStyle(color: AppColors.softCoffee),
+          ),
+          if (item.rejectionReason != null) ...[
+            const SizedBox(height: 5),
+            Text(
+              'Motivo: ${item.rejectionReason}',
+              style: const TextStyle(color: AppColors.error),
+            ),
+          ],
+          if (canExhaust || canExhaustDonation) ...[
+            const SizedBox(height: 10),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: () => canExhaust
+                    ? _exhaust(context, item)
+                    : _exhaustDonation(context, item),
+                child: const Text('Marcar agotado'),
+              ),
+            ),
+          ],
         ],
-      ]),
+      ),
     );
   }
 
@@ -100,15 +122,21 @@ class MyPublicationsScreen extends StatelessWidget {
     try {
       await _repository.markExhausted(contribution: item, merchant: user);
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Publicación marcada como agotada.'),
-          backgroundColor: AppColors.deepGreen,
-        ));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Publicación marcada como agotada.'),
+            backgroundColor: AppColors.deepGreen,
+          ),
+        );
       }
     } catch (error) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(error.toString()), backgroundColor: AppColors.error));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(error.toString()),
+            backgroundColor: AppColors.error,
+          ),
+        );
       }
     }
   }
@@ -123,15 +151,21 @@ class MyPublicationsScreen extends StatelessWidget {
         donor: user,
       );
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Donación marcada como agotada.'),
-          backgroundColor: AppColors.deepGreen,
-        ));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Donación marcada como agotada.'),
+            backgroundColor: AppColors.deepGreen,
+          ),
+        );
       }
     } catch (error) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(error.toString()), backgroundColor: AppColors.error));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(error.toString()),
+            backgroundColor: AppColors.error,
+          ),
+        );
       }
     }
   }
