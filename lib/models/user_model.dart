@@ -1,7 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 /// Modelo de datos que representa a un usuario en el proyecto YANAPAY.
-/// Almacena información esencial según RF_01 y RNF_02 de PROYECTO.md.
+/// Almacena la información esencial del perfil de usuario.
 class UserModel {
   final String id;
   final String name;
@@ -10,7 +10,7 @@ class UserModel {
   final String status;
   final DateTime? createdAt;
 
-  // Constantes de perfiles oficiales según la sección 3 de PROYECTO.md
+  // Perfiles oficiales utilizados por la aplicación.
   static const String roleMerchant = 'comerciante';
   static const String roleDonor = 'ciudadano_solidario';
   static const String roleDonorCanonical = 'donante';

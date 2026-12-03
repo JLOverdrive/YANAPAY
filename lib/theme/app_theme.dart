@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 /// Paleta de colores centralizada del proyecto YANAPAY.
-/// Basada en la dirección "Tierra y Maíz" (sección 2 de DISENO.md).
+/// Tema visual principal de YANAPAY.
 class AppColors {
   AppColors._();
 
@@ -28,7 +28,7 @@ class AppColors {
 }
 
 /// Dimensiones y formas estándar del proyecto YANAPAY.
-/// Basadas en la sección 4 de DISENO.md (esquinas de 12 a 16 px).
+/// Radios de esquina utilizados de forma consistente en la interfaz.
 class AppDimensions {
   AppDimensions._();
 

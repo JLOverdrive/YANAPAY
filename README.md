@@ -4,7 +4,7 @@ YANAPAY es una aplicación móvil comunitaria para facilitar la conexión entre 
 
 ## Objetivo
 
-Centralizar publicaciones de alimentos, aportes de víveres prepagados, ubicaciones de comercios y notificaciones de seguimiento en una aplicación Android.
+Centralizar publicaciones de alimentos, aportes de víveres prepagados, ubicaciones de comercios y notificaciones internas de seguimiento en una aplicación Android.
 
 ## Tecnologías utilizadas
 
@@ -13,7 +13,7 @@ Centralizar publicaciones de alimentos, aportes de víveres prepagados, ubicacio
 - Google Sign-In.
 - Flutter Map, OpenStreetMap y geolocalización.
 - Cloudinary mediante una firma solicitada al backend.
-- Firebase Cloud Functions para notificaciones.
+- Firebase Cloud Functions para generar notificaciones internas de los aportes prepagados.
 - Pruebas con Flutter Test, Node.js y Firebase Emulator Suite.
 
 ## Funcionalidades implementadas
@@ -23,7 +23,8 @@ Centralizar publicaciones de alimentos, aportes de víveres prepagados, ubicacio
 - Gestión y consulta de publicaciones de alimentos.
 - Mapa comunitario con publicaciones y comercios.
 - Aportes de víveres prepagados y confirmación por parte del comerciante.
-- Notificaciones de solicitudes pendientes y confirmaciones.
+- Notificaciones internas de solicitudes pendientes y confirmaciones, almacenadas en Firestore y generadas mediante Cloud Functions.
+- No se implementan notificaciones push mediante Firebase Cloud Messaging.
 - Carga de fotografías mediante Cloudinary.
 - Perfil, datos de usuario, configuración, ayuda y sección informativa de YANAPAY.
 
@@ -66,7 +67,6 @@ El APK universal se genera en `build/app/outputs/flutter-apk/app-release.apk`. L
 - `functions/`: funciones y pruebas de Firebase Cloud Functions.
 - `emulator-tests/`: pruebas de reglas de Firestore con emulador.
 - `test/`: pruebas Flutter.
-- `docs/`: evidencias y recursos de documentación.
 
 ## Descarga del APK
 
